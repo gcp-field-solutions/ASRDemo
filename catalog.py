@@ -57,7 +57,7 @@ MODEL_LANGUAGES = {
 }
 
 MODEL_CARDS = {
-    'chirp_3': 'Chirp 3：最新一代多语言 ASR。仅 V2。Recognize / StreamingRecognize / BatchRecognize。说话人分离官方写明主要在 Batch；自动语言检测、短语提示、降噪、自定义格式提示（Preview）。区域是 us / eu。',
+    'chirp_3': 'Chirp 3：最新一代多语言 ASR。仅 V2。Recognize / StreamingRecognize / BatchRecognize。说话人分离支持 Recognize / Batch，不支持 Streaming；自动语言检测、短语提示、降噪、自定义格式提示（Preview）。本 Demo 选用 us / eu；其他区域及 Preview 边界见官方语言/区域表。',
     'chirp_2': 'Chirp 2：USM + LLM。仅 V2。区域是 us-central1 / europe-west4 / asia-southeast1，不是 Chirp 3 的 us。可流式。有词级时间戳、短语提示、语音翻译。降噪可用。官方写明不做 diarization / language detection。',
     'chirp': '第一代 Chirp（语言表仍列出 chirp）。区域与 Chirp 2 相同。新项目请用 chirp_2 或 chirp_3。',
     'telephony': 'V2 telephony：针对电话/8 kHz 客服音频。适合 IVR、呼叫中心。官方语言表在 us/eu 约 44 个 locale，没有普通话。不要拿它去听播客。',
@@ -81,7 +81,7 @@ COMPARE_MODELS = [
     ['流式 Streaming', '能', '能', '能（浏览器麦 16 kHz，不是 8 kHz 听筒）', '能（V1 streaming）'],
     ['Batch（长音频 / GCS）', '能', '能', '能', 'V1 longrunning'],
     ['自动语言检测', '能（auto 或列预期 locale）', '官方：Language Detection 不支持', '不支持', '有独立 LID，本 Demo 不接'],
-    ['说话人分离', '官方：Batch；语言表也写 Recognize', '官方不支持', '官方语言表未作为卖点', 'V1 diarization_config'],
+    ['说话人分离', 'Recognize / Batch；Streaming 不支持', '官方不支持', '官方语言表未作为卖点', 'V1 diarization_config'],
     ['短语提示', '简单词/短语，无 class token', '简单词/短语', '能（语言表：Model adaptation）', '短语 + speechContexts boost'],
     ['词级时间戳', 'Recognize / Batch；可能略降质量', '可开', '可开', 'enable_word_time_offsets'],
     ['语音翻译', '不是卖点', '可指定目标语言', '无', '无'],
@@ -100,7 +100,7 @@ COMPARE_METHODS = [
     ['音频多长', '官方：大约短于 1 分钟', '只要连接还在', '分钟到小时（Chirp 3 开词级时间戳时大约 20 分钟一段）'],
     ['声音从哪来', '请求里直接塞文件', '边说边把声音碎片传上去', '云存储（GCS）里的文件'],
     ['本 Demo', '工作台「转写」走这条', '工作台「实时听写」', '命令行 batch_demo.py，需要自己有存储桶'],
-    ['说话人分离（Chirp 3）', '语言表写可以；功能表写主要在批量。以端点为准', '官方不把它当主路径', '官方主路径'],
+    ['说话人分离（Chirp 3）', '支持，受语言/区域限制', '不支持', '官方主路径'],
 ]
 
 COMPARE_API = [
@@ -155,7 +155,7 @@ FEATURE_VALUE = [
     ['自动标点', '出稿直接给人读：留言、字幕、纪要', '你自己后处理标点时可以关', '有开关的页，默认开'],
     ['短语提示', '品牌名、工单号、药名、项目 ID 少写错', '没有清单却指望模型猜专有名词', 'Chirp / 电话 / V1'],
     ['词级时间戳', '字幕对画面、质检跳到某一秒', '只要全文、在乎速度和准确率时不必开', '非流式；Chirp 3 流式不保证字级时间'],
-    ['说话人分离', '一路混音的会议纪要按人分段', '已经分轨的电话；不能当考勤/声纹', 'Chirp 3（官方更强调 Batch）；V1 也有'],
+    ['说话人分离', '一路混音的会议纪要按人分段', '已经分轨的电话；不能当考勤/声纹', 'Chirp 3（同步 / Batch）；V1 也有'],
     ['分轨识别', '录音系统已经分轨：2 轨=一对一，3–8 轨=多方会议。按轨出稿，channel_tag 标轨', '拿混音去分轨；MULAW/AMR 只能 1 轨；latest_short 不能开。按轨计费', 'Telephony / V1 / Chirp 3 开关；样例 2 轨和 4 轨（Chirp 3 也有四声道）'],
     ['降噪', '马路边、有背景乐的录音偶尔有用', '干净近讲麦；电话页没有这个字段', 'Chirp 3 / Chirp 2'],
     ['自定义格式 Preview', '想统一数字写法、日期格式', '当合同条款；效果不保证', '仅 Chirp 3'],
@@ -196,7 +196,7 @@ API_OUT_OF_DEMO = [
     ],
     [
         'BatchRecognize 写回 GCS',
-        '一小时会、全天通话、会后出纪要；Chirp 3 说话人分离官方也更走批量',
+        '一小时会、全天通话、会后出纪要；Chirp 3 分离也支持短音频同步',
         '要云存储和异步任务。工作台是本地文件立刻出字。命令行见 batch_demo.py。',
         '批量识别\nhttps://cloud.google.com/speech-to-text/docs/batch-recognize',
     ],
@@ -208,7 +208,7 @@ MODEL_RULES = [
     ['边说边出字', 'V2 StreamingRecognize', '「实时听写」。不是把整段录完再假装流式'],
     ['自动加标点 / 大小写', 'Chirp 3 默认可选关闭', '标点开关'],
     ['自动检测语言', 'Chirp 3：language_codes=["auto"] 转主导语言；也可列最多 2 个，例如 [en-US, fr-FR]。Chirp 2 官方不支持', '下拉选 auto，或再填 1 个预期 locale。不要和 auto 混写；不要填 3 个'],
-    ['说话人分离', 'Chirp 3：功能表写 Batch；语言表写 Recognize+Batch', '勾选后发送 diarization_config；失败则看官方限制'],
+    ['说话人分离', 'Chirp 3：Recognize / Batch 支持，Streaming 不支持', '勾选后发送 diarization_config；失败则看官方限制'],
     ['多声道分轨', 'WAV/FLAC/OGG：1–8 轨。3、4 轨合法。MULAW/AMR 只能 1 轨。latest_short 不能开', '「分轨识别」。样例用 2 或 4 轨，不是上限'],
     ['专有名词', '短语提示 / Speech Adaptation。Chirp 无 class token', '填提示短语，不要指望模型猜项目名'],
     ['词级时间戳', 'Recognize / Batch 可开，可能略降质量', '时间戳开关；流式是句级时间'],

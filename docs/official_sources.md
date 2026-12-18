@@ -51,3 +51,5 @@
 | --- | --- |
 | [Gemini 音频理解](https://ai.google.dev/gemini-api/docs/audio) | 生成式模型听音频，不是 Chirp ASR |
 | [Gemini Live API](https://ai.google.dev/gemini-api/docs/live-api) | 实时对话与打断 |
+
+本轮模型阶段、退役日期及平台边界见 [模型生命周期核查表](model-lifecycle.md)（2026-12-18）。

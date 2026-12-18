@@ -1,5 +1,15 @@
 from __future__ import annotations
 
+
+def test_chirp3_streaming_rejects_batch_only_features():
+    import pytest
+    from asr import Request, UserError, plan
+    for feature in ('word_time', 'diarization'):
+        with pytest.raises(UserError, match='流式不支持'):
+            plan(Request(engine='chirp3', model='chirp_3', language='en-US', method='stream', **{feature: True}))
+    sync = plan(Request(engine='chirp3', model='chirp_3', language='en-US', diarization=True))
+    assert 'diarization_config' in sync['request']['features']
+
 from pathlib import Path
 
 from asr import Request, UserError, location_for, phrases, plan, wav_info

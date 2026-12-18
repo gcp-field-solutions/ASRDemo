@@ -1,5 +1,7 @@
 # 听写实验室
 
+模型 GA/Preview 状态、官方下架日期与迁移建议：[生命周期核查表](docs/model-lifecycle.md)。运行中的 Demo 顶栏可打开“模型状态与下架”(`/models`)。核查日期：2026-12-18。
+
 一个中文、可在本机运行的 Cloud Speech-to-Text Web Demo。后端使用官方 Python SDK，前端无需 Node.js。你提供一段声音，选择模型和功能，得到可以阅读、对照、导出的转写。
 
 **第一次接触？先运行本页的 4 步，再打开 [learning_guide.md](learning_guide.md)。**
@@ -55,7 +57,7 @@ GOOGLE_CLOUD_PROJECT=YOUR_PROJECT_ID
 GOOGLE_CLOUD_LOCATION=us
 ```
 
-Chirp 3 官方区域是 `us` / `eu`。Chirp 2 是 `us-central1`（以及 europe-west4 / asia-southeast1），把 `chirp_2` 发到 `us` 会 400。Demo 会按模型改写区域。命令是 `gcloud auth application-default login`（中间是连字符）。项目需启用账单，并启用 Speech-to-Text API。
+Chirp 3 本 Demo 选用 `us` / `eu`（其他区域的支持和发布阶段见官方区域表）。Chirp 2 是 `us-central1`（以及 europe-west4 / asia-southeast1），把 `chirp_2` 发到 `us` 会 400。Demo 会按模型改写区域。命令是 `gcloud auth application-default login`（中间是连字符）。项目需启用账单，并启用 Speech-to-Text API。
 
 不填项目也可以打开界面、读文档、载入示例和预览请求；点击「转写」会提示配置。**没有假转写或本地识别替代结果。**
 
@@ -93,7 +95,7 @@ notepad .env
 | 自动检测语言 | 导入「自动检测语言」 | 英语样例不要先填中文 locale |
 | 多语切换 | Chirp 3「多语切换 · auto / 列预期 locale」 | 中日英德串联。Chirp 3 清单最多 2 个 locale；写 3 个会 400 |
 | 词级时间戳 | 打开开关再转写 | 每个词下面的秒数 |
-| 说话人分离 | Chirp 3「说话人分离」样例 | 成功则按说话人分行；失败则对照官方 Batch 限制 |
+| 说话人分离 | Chirp 3「说话人分离」样例 | 成功则按说话人分行；同步 / Batch 支持；Streaming 不支持 |
 | 电话 | 打开 Telephony 页 | 英语 IVR（8 kHz）。中文客服不在这一页 |
 | 双声道分轨 | Telephony「电话 · 双声道样例」 | 一对一：通道 1 / 通道 2。上限是 8 轨 |
 | 四声道分轨 | Chirp 3 / Telephony / V1「四声道样例」 | 证明 3、4 轨合法，不是只能立体声。Chirp 3 也有 |
@@ -159,7 +161,7 @@ tests/                    无密钥测试
 | 404 / 400 模型或区域 | Chirp 3 用 `us` 或 `eu`；Chirp 2 用 `us-central1`。不要把 `chirp_2` 发到 `us` |
 | 401 / 403 | 检查 ADC、账单、IAM、是否启用 `speech.googleapis.com`；医学模型可能未开通 |
 | 医学页想转中文 / 英式英语 | 官方只支持 en-US。中文病历回 Chirp 3，用短语提示药名 |
-| 400 说话人分离 | 官方功能表写 Chirp 3 分离主路径是 Batch；同步可能被拒 |
+| 400 说话人分离 | 官方功能表写 Chirp 3 分离支持同步 / Batch；同步可能被拒 |
 | 粤语 / 台湾普通话失败 | 语言表是 Preview |
 | 实时听写没声音 | 允许麦克风；用耳机避免回授 |
 | 端口被占用 | `--port 8766` 或设置 `DEMO_PORT` |

@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-18",
+  "project": "ASRDemo",
+  "models": [
+    {
+      "id": "chirp_3",
+      "api": "Cloud Speech-to-Text V2",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "模型 GA；custom prompt 为 Preview。分离支持 Recognize / Batch，不支持 Streaming；流式词级时间戳不支持。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/models/chirp-3",
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "chirp_2",
+      "api": "Cloud Speech-to-Text V2",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "chirp",
+      "api": "Cloud Speech-to-Text V2",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "telephony",
+      "api": "Cloud Speech-to-Text V2 / V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "telephony_short",
+      "api": "Cloud Speech-to-Text V2 / V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "chirp_telephony",
+      "api": "Cloud Speech-to-Text V2",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "medical_dictation",
+      "api": "Cloud Speech-to-Text V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "medical_conversation",
+      "api": "Cloud Speech-to-Text V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "latest_long",
+      "api": "Cloud Speech-to-Text V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "latest_short",
+      "api": "Cloud Speech-to-Text V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "video",
+      "api": "Cloud Speech-to-Text V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "phone_call",
+      "api": "Cloud Speech-to-Text V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "command_and_search",
+      "api": "Cloud Speech-to-Text V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "default",
+      "api": "Cloud Speech-to-Text V1",
+      "stage": "GA",
+      "status": "active",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "未查到官方公布的退役日期；旧 API/旧模型不等于已下架。语言、区域、功能阶段单独核对。",
+      "sources": [
+        "https://docs.cloud.google.com/speech-to-text/docs/release-notes",
+        "https://docs.cloud.google.com/speech-to-text/docs/transcription-model"
+      ],
+      "integrated": true
+    },
+    {
+      "id": "gemini-transcribe-1",
+      "api": "Gemini platform · GenerateContent / Interactions",
+      "stage": "GA",
+      "status": "reference",
+      "retirement_date": null,
+      "retirement_kind": "unannounced",
+      "replacement": null,
+      "notes": "独立产品；长音频与 Smart transcription 新能力参见官方页。当前 ASR Demo 仍使用 Cloud STT，实时新版位于 Live Demo。",
+      "sources": [
+        "https://docs.cloud.google.com/gemini/platform/models/gemini/transcribe-1"
+      ],
+      "integrated": false
+    }
+  ],
+  "updates": [
+    "保留 Chirp 3 默认模型；官方尚未给本表 Cloud STT 模型公布退役日，明确显示“未公布”。",
+    "修正 Chirp 3 分离能力说明：同步与批量均可，流式不支持；拒绝流式发送不支持的分离/词级时间戳参数。",
+    "Gemini Transcribe 1 已 GA，属于 Gemini platform，不能当 Cloud STT 模型 ID 使用。"
+  ]
+}

@@ -401,6 +401,10 @@ async function liveStream(){
   if(liveSocket){ try{liveSocket.send(JSON.stringify({type:'stop'})); liveSocket.close();}catch{} liveSocket=null; return; }
   if(busy) return;
   const r=config(); r.method='stream'; r.sample_id=''; r.audio_b64='';
+  if(r.engine==='chirp3' && (r.diarization || r.word_time)){
+    report('error','Chirp 3 流式不支持说话人分离或词级时间戳。请关闭这两项，或使用同步转写。');
+    return;
+  }
   setBusy(true); report('loading','正在打开麦克风并连接 StreamingRecognize…');
   if($('transcript')) $('transcript').textContent=''; if($('result')) $('result').hidden=false; if($('empty-output')) $('empty-output').hidden=true;
   let session;

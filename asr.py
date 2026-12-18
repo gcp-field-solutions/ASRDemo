@@ -186,6 +186,8 @@ def plan(r: Request, audio: bytes | None = None) -> dict:
         raise UserError('官方：SEPARATE_RECOGNITION_PER_CHANNEL 不能和 latest_short 一起用。请改 latest_long，或关掉分轨。')
     if r.channels and r.diarization:
         raise UserError('分轨识别和说话人分离不要一起开。录音已经分轨用「分轨识别」；一路混音才用说话人分离。')
+    if r.method == 'stream' and r.engine == 'chirp3' and (r.diarization or r.word_time):
+        raise UserError('Chirp 3 流式不支持说话人分离或词级时间戳。请关闭这两项，或改用同步 / Batch。流式可返回句级时间戳。')
     codes = recognition_languages(r)
     language = codes[0]
     if r.engine == 'medical' and language != 'en-US':
@@ -204,9 +206,7 @@ def plan(r: Request, audio: bytes | None = None) -> dict:
     if r.diarization and r.engine == 'chirp3':
         if language != 'auto' and language not in CHIRP3_DIARIZATION_LANGS:
             warnings.append(f'{language} 不在 Chirp 3 说话人分离语言表。请求仍会发送，端点可能拒绝。')
-        warnings.append('Chirp 3 功能表写分离仅 BatchRecognize；语言表写 Recognize 也可。本 Demo 同步请求仍会带上 diarization_config。')
-    if r.word_time and r.method == 'stream' and r.engine == 'chirp3':
-        warnings.append('Chirp 3 词级时间戳官方写在 Recognize / Batch，不在 Streaming。流式可能只有句级时间。')
+        warnings.append('Chirp 3 说话人分离支持 Recognize / BatchRecognize，不支持 StreamingRecognize。')
     if r.custom_prompt.strip():
         warnings.append('custom prompt 是 Preview，格式不保证。')
     if r.method == 'stream' and r.engine == 'telephony':
