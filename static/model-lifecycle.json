@@ -221,7 +221,7 @@
       "retirement_date": null,
       "retirement_kind": "unannounced",
       "replacement": null,
-      "notes": "新增 /transcribe，独立 Gemini platform 接口；逐字/Smart、词级时间戳、说话人、语音改稿与 GCS 后台长音频。3+ 人分离及语音改稿为 Experimental；未公布下架日期。",
+      "notes": "新增 /transcribe，独立 Gemini platform 接口；逐字/Smart、词级时间戳、说话人、语音改稿与 GCS 后台长音频。Smart 整理、语音改稿及 3+ 人分离为 Experimental；未公布下架日期。",
       "sources": [
         "https://docs.cloud.google.com/gemini/platform/models/gemini/transcribe-1"
       ],

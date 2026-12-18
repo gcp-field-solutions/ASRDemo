@@ -62,13 +62,13 @@
 | --- | --- | --- |
 | 逐字转写 | 仓库样例 / 上传 / 麦克风短录音 → 开始转写 | 自动检测语言、代码切换；可选语言提示、1000 项词汇 |
 | 词级时间戳与分离 | 逐字模式选择选项 → 查看表格 → 导出 JSON/SRT | 分离最多 8 人，音频最长 15 分钟；3+ 人归因为 Experimental |
-| Smart 整理 | 选择 Smart，原稿留空 → 上传口述内容 | 去口头语、自我纠正、结构化排版；不与词级时间戳/分离混用 |
+| Smart 整理 | 选择 Smart，原稿留空 → 上传口述内容 | Experimental；去口头语、自我纠正、结构化排版；不与词级时间戳/分离混用 |
 | 语音改稿 | 填原稿 → 提供口述修改指令 → 返回完整新稿 → 作为下一轮原稿 | Experimental；原稿最多 64 KB UTF-8 |
 | 长音频后台转写 | GCS 地址 → 后台转写 → 可停止等待/刷新后恢复 | 最长 8 小时；带分离仍限 15 分钟，云端 Interaction 最多保留 7 天 |
 
 内联上传 Demo 限 20 MB，录音限 60 秒；更长使用 GCS。同步结果仅本页临时查看，及时导出 TXT / JSON / SRT。后台只持久保存浏览器归属、上游 ID、时间和输入摘要哈希；不复制原音频、原稿或结果到路由存储。浏览器 Cookie 与任务编号配合恢复，跨用户不可读取，提交编号保证相同请求不重复收费；通信中断先恢复查询，不能把停止等待说成取消云端。
 
-部署环境新增 `TRANSCRIBE_STORE_URI=gs://YOUR_BUCKET/asr-task-routing/`。运行身份只需对此独立前缀的对象读写，禁止给整个媒体桶扩大访问。模型权限沿用 `roles/aiplatform.user`。音频 GCS 对象需已授权模型服务读取；不开放任意 HTTP URL 抓取。
+部署环境新增 `TRANSCRIBE_STORE_URI=gs://YOUR_BUCKET/asr-task-routing/`。运行身份只需对此独立前缀的对象读写，禁止给整个媒体桶扩大访问。模型权限沿用 `roles/aiplatform.user`。音频 GCS 对象需授权发起请求的运行服务身份读取；不开放任意 HTTP URL 抓取。
 
 实际主机为 `https://aiplatform.us.rep.googleapis.com` / `https://aiplatform.eu.rep.googleapis.com`。同步 `/v1/...:generateContent`；后台 `/v1beta1/.../interactions`（Api-Revision 2026-05-20）。REST 词级时间戳从 parts[].audioTranscription 读取，后台从 annotations[type=word_info].text 读取；不要误用不存在的 word 字段。
 
