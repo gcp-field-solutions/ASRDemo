@@ -68,7 +68,7 @@
 
 内联上传 Demo 限 20 MB，录音限 60 秒；更长使用 GCS。同步结果仅本页临时查看，及时导出 TXT / JSON / SRT。后台只持久保存浏览器归属、上游 ID、时间和输入摘要哈希；不复制原音频、原稿或结果到路由存储。浏览器 Cookie 与任务编号配合恢复，跨用户不可读取，提交编号保证相同请求不重复收费；通信中断先恢复查询，不能把停止等待说成取消云端。
 
-部署环境新增 `TRANSCRIBE_STORE_URI=gs://YOUR_BUCKET/asr-task-routing/`。运行身份只需对此独立前缀的对象读写，禁止给整个媒体桶扩大访问。模型权限沿用 `roles/aiplatform.user`。音频 GCS 对象需授权发起请求的运行服务身份读取；不开放任意 HTTP URL 抓取。
+部署环境新增 `TRANSCRIBE_STORE_URI=gs://YOUR_BUCKET/asr-task-routing/`。运行身份只需对此独立前缀的对象读写，禁止给整个媒体桶扩大访问。模型权限沿用 `roles/aiplatform.user`。音频桶须位于所选 us/eu 端点的区域范围（亚洲桶不能用于这两个端点），音频 GCS 对象需授权发起请求的运行服务身份读取；不开放任意 HTTP URL 抓取。
 
 实际主机为 `https://aiplatform.us.rep.googleapis.com` / `https://aiplatform.eu.rep.googleapis.com`。同步 `/v1/...:generateContent`；后台 `/v1beta1/.../interactions`（Api-Revision 2026-05-20）。REST 词级时间戳从 parts[].audioTranscription 读取，后台从 annotations[type=word_info].text 读取；不要误用不存在的 word 字段。
 

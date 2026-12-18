@@ -34,7 +34,9 @@ def cloud(method,url,body=None):
             r=session.request(method,url,json=body,headers={'Api-Revision':'2026-05-20'},timeout=300)
     except Exception:raise HTTPException(504,'转写服务通信中断。后台任务可能已提交；请勿连续重复创建。') from None
     if not r.ok:
-        hint={400:'请检查模式、音频格式及互斥选项。',403:'请检查项目、模型访问权限及音频存储权限。',404:'模型、区域或云端任务不可用。',429:'配额不足，请稍后再试。'}
+        hint={400:'请检查模式、音频格式及互斥选项。',403:'请检查项目权限，并确认调用的运行服务身份可以读取音频对象。',404:'模型、区域或云端任务不可用。',429:'配额不足，请稍后再试。'}
+        if r.status_code==400 and 'outside' in r.text and 'endpoint' in r.text:
+            raise HTTPException(400,'音频所在 Cloud Storage 桶必须位于所选 us/eu 端点的区域范围；请换用对应区域的音频。')
         raise HTTPException(502,f'Transcribe 1 返回 {r.status_code}。'+hint.get(r.status_code,'上游服务暂时不可用。'))
     return r.json()
 

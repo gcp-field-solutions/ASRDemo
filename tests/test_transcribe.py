@@ -72,3 +72,18 @@ def test_uncertain_submit_is_recorded_and_never_replayed(client,monkeypatch):
     second=client.post('/api/transcribe/jobs',json=body)
     assert second.json()['status']=='submission_uncertain' and len(calls)==1
     assert client.get('/transcribe').status_code==200
+
+def test_region_error_is_actionable_and_does_not_expose_object_path(monkeypatch):
+    from types import SimpleNamespace
+    calls=[]
+    class Session:
+        def __enter__(self):return self
+        def __exit__(self,*args):pass
+        def request(self,*args,**kwargs):
+            calls.append(args)
+            return SimpleNamespace(ok=False,status_code=400,text="Resource gs://private-example/audio.wav is outside the 'us' endpoint")
+    monkeypatch.setattr(tx.google.auth,'default',lambda **kwargs:(None,None))
+    monkeypatch.setattr(tx,'AuthorizedSession',lambda credentials:Session())
+    with pytest.raises(HTTPException) as error:tx.cloud('POST','https://example.invalid',{})
+    assert error.value.status_code==400 and 'us/eu' in error.value.detail
+    assert 'private-example' not in error.value.detail and len(calls)==1
