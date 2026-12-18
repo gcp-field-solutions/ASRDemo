@@ -71,6 +71,8 @@ def same_origin(origin: str, request: WebRequest) -> bool:
 
 app = FastAPI(title='听写实验室', description='Cloud Speech-to-Text · 本地教学 Demo')
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
+from transcribe import router as transcribe_router
+app.include_router(transcribe_router)
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 generation_lock = threading.Lock()
 MAX_BODY = 10_000_000
@@ -85,7 +87,7 @@ async def local_only(request: WebRequest, call_next):
         if request.headers.get('content-type', '').split(';')[0] != 'application/json':
             return JSONResponse({'detail': '需要 JSON 请求。'}, status_code=415)
         body = await request.body()
-        if len(body) > MAX_BODY:
+        if len(body) > (28_000_000 if request.url.path.startswith('/api/transcribe') else MAX_BODY):
             return JSONResponse({'detail': '请求过大。请使用短于 1 分钟的音频。'}, status_code=413)
     response = await call_next(request)
     response.headers['Cache-Control'] = 'no-store'
@@ -106,6 +108,10 @@ def model_lifecycle_page():
 @app.get('/')
 def home():
     return FileResponse(ROOT / 'static' / 'index.html')
+
+
+@app.get('/transcribe', include_in_schema=False)
+def transcribe_page(): return FileResponse(ROOT / 'static' / 'transcribe.html')
 
 
 @app.get('/api/catalog')

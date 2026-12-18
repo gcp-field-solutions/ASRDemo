@@ -217,20 +217,21 @@
       "id": "gemini-transcribe-1",
       "api": "Gemini platform · GenerateContent / Interactions",
       "stage": "GA",
-      "status": "reference",
+      "status": "active",
       "retirement_date": null,
       "retirement_kind": "unannounced",
       "replacement": null,
-      "notes": "独立产品；长音频与 Smart transcription 新能力参见官方页。当前 ASR Demo 仍使用 Cloud STT，实时新版位于 Live Demo。",
+      "notes": "新增 /transcribe，独立 Gemini platform 接口；逐字/Smart、词级时间戳、说话人、语音改稿与 GCS 后台长音频。3+ 人分离及语音改稿为 Experimental；未公布下架日期。",
       "sources": [
         "https://docs.cloud.google.com/gemini/platform/models/gemini/transcribe-1"
       ],
-      "integrated": false
+      "integrated": true
     }
   ],
   "updates": [
     "保留 Chirp 3 默认模型；官方尚未给本表 Cloud STT 模型公布退役日，明确显示“未公布”。",
     "修正 Chirp 3 分离能力说明：同步与批量均可，流式不支持；拒绝流式发送不支持的分离/词级时间戳参数。",
-    "Gemini Transcribe 1 已 GA，属于 Gemini platform，不能当 Cloud STT 模型 ID 使用。"
+    "Gemini Transcribe 1 已 GA，属于 Gemini platform，不能当 Cloud STT 模型 ID 使用。",
+    "Gemini Transcribe 1 已接入专页，支持 us/eu REP 多区域主机；后台任务路由独立持久化，查询恢复不重新提交。"
   ]
 }

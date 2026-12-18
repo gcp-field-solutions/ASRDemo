@@ -13,3 +13,14 @@ batches/
 *credentials*.json
 application_default_credentials.json
 service-account*.json
+client_secret*.json
+*state*.json
+cookies*.json
+.adk/
+*.db
+*.pem
+*.p12
+*.jks
+*.keystore
+build/
+dist/
