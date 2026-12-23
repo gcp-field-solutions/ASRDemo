@@ -17,8 +17,14 @@ $('preview').onclick=async()=>{try{const bg=$('source').value==='gcs'&&$('backgr
 async function poll(id){
   let task=tasks.list().find(t=>t.jobId===id);
   if(!task){const record=jobs.find(j=>j.id===id);const key=tasks.start({id:'transcribe-'+id,jobId:id,workspace:'transcribe',title:'Transcribe 后台转写',state:'paused',summary:'可查询原任务。'});task=tasks.get(key);}
-  currentTask=task.id;
-  try{const data=await tasks.query(task.id);if(currentTask===task.id&&data?.status==='completed')show(data);}catch(e){if(currentTask===task.id){busy=false;polling=false;controls();status(e.message,true);}}
+  ++epoch;currentTask=task.id;busy=true;polling=true;controls();status('正在查询原后台任务…');
+  try{
+    const data=await tasks.query(task.id);if(currentTask!==task.id)return;
+    if(data?.status==='completed')show(data);
+    // A cached terminal state emits no change event. Explicit restoration still
+    // needs to hydrate status, controls and results from the same task snapshot.
+    syncTasks(tasks.list());
+  }catch(e){if(currentTask===task.id){busy=false;polling=false;controls();status(e.message,true);}}
 }
 function syncTasks(all){
   const selected=$('jobs').value;
