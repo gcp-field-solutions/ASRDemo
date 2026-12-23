@@ -1,7 +1,49 @@
 'use strict';
 const GLOBAL = new Set(['guide-content','source-content','source-links','show-guide','show-readme','model-rules','compare-models','compare-methods','compare-api','compare-why','compare-fit','feature-value','api-out-of-demo','workspaces']);
-let catalog, active='chirp3', busy=false, controller, objectUrl=null, savedConfig=null, requestSerial=0, rec=null, liveSocket=null, liveTimer=null, liveSession=null;
-const primed=new Set();
+let catalog, active='chirp3', busy=false, controller, objectUrl=null, savedConfig=null, requestSerial=0, rec=null, liveSocket=null, liveTimer=null, liveSession=null,recordPending=false;
+const primed=new Set(), workspaceResults=new Map(), workspaceUrls=new Map(), testIds=new Map();
+let currentTask=null, requestedPage=null, lockedControls=[];
+function testId(id=active){if(!testIds.has(id))testIds.set(id,crypto.randomUUID());return testIds.get(id);}
+function beginTask(title){currentTask=window.DemoTasks?.start({workspace:active,testId:testId(),title:workspace(active).nav+' · '+title});}
+function newTest(){
+  if(busy||rec||recordPending)return;
+  const id=active,old=document.getElementById('page-'+id);
+  old.querySelectorAll('audio').forEach(audio=>audio.pause());
+  if(workspaceUrls.has(id))URL.revokeObjectURL(workspaceUrls.get(id));
+  workspaceUrls.delete(id);workspaceResults.delete(id);testIds.delete(id);
+  try{sessionStorage.removeItem('demo-draft-'+id);}catch(_){}
+  old.outerHTML=workspaceHTML(workspace(id));primed.delete(id);
+  bindWorkspace(document.getElementById('page-'+id),workspace(id));page(id);
+  report('idle','已开始新测试。历史消息保留，本次结果为空。');
+}
+function saveDrafts(){
+  for(const id of primed){
+    const root=document.getElementById('page-'+id),fields={};
+    root?.querySelectorAll('input[data-id],select[data-id],textarea[data-id]').forEach(el=>{
+      if(['file','hidden'].includes(el.type))return;
+      fields[el.dataset.id]=el.type==='checkbox'?el.checked:el.value;
+    });
+    try{sessionStorage.setItem('demo-draft-'+id,JSON.stringify(fields));}catch(_){}
+  }
+}
+function restoreDraft(id){
+  let draft;try{draft=JSON.parse(sessionStorage.getItem('demo-draft-'+id)||'null');}catch(_){}if(!draft)return;
+  const root=document.getElementById('page-'+id);
+  // Restore dependent selectors in order, before the remaining fields.
+  const preset=key=>{const el=root.querySelector(`[data-id="${key}"]`);if(el&&draft[key]!=null)el.value=draft[key];};
+  preset('model');fillLanguages();preset('language');
+  for(const [key,value] of Object.entries(draft)){
+    const el=root.querySelector(`[data-id="${key}"]`);if(!el||['file','hidden'].includes(el.type))continue;
+    if(el.type==='checkbox')el.checked=!!value;else if(el.tagName!=='SELECT'||[...el.options].some(o=>o.value===value))el.value=value;
+  }
+}
+window.addEventListener('demo:open-task',event=>{
+  const task=event.detail;if(task.jobId)return;
+  page(task.workspace);
+  const note=document.getElementById('navigation-note');
+  if(note && testIds.get(task.workspace)!==task.testId){note.hidden=false;note.textContent='这是先前测试的消息。当前测试保持不变；普通结果未持久保存。';}
+});
+window.addEventListener('pagehide',saveDrafts);
 const $ = id => {
   if(GLOBAL.has(id)) return document.getElementById(id);
   const page=document.getElementById('page-'+active);
@@ -15,18 +57,19 @@ function isOn(id){const el=$(id); return !!(el&&el.checked);}
 function options(select,entries){if(!select)return; select.replaceChildren(); entries.forEach(([value,label])=>select.add(new Option(label,value)));}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function report(state, summary, detail=''){
+  if(currentTask && state!=='idle')window.DemoTasks?.update(currentTask,{state,summary});
   const box=$('log-box'); if(!box) return;
-  box.className='log-box '+state;
-  $('log-state').textContent={idle:'待命',loading:'进行中',ok:'成功',error:'失败'}[state]||state;
+  box.className='log-box '+state;box.setAttribute('role','status');box.setAttribute('aria-live','polite');box.setAttribute('aria-busy',String(state==='loading'));
+  $('log-state').textContent={idle:'待命',loading:'进行中',ok:'已完成',error:'失败',stopped:'已停止接收'}[state]||state;
   $('log-summary').textContent=summary;
   $('log-spinner').hidden=state!=='loading';
   const pre=$('log-detail');
   if(detail){pre.hidden=false;pre.textContent=detail;}else{pre.hidden=true;pre.textContent='';}
-  if(state!=='idle') box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  // Progress updates do not steal scroll position or keyboard focus.
 }
 function fail(error, fallback){
   const summary=error&&error.name==='AbortError'?'已停止。已提交的请求仍可能计费。':((error&&error.message)||fallback||'操作失败');
-  report('error', summary, error&&error.detail||'');
+  report(error?.name==='AbortError'?'stopped':'error', summary, error&&error.detail||'');
 }
 function config(){
   const spec=workspace(active);
@@ -150,7 +193,7 @@ function capabilities(){
 function pageIntro(spec){
   const fit=(spec.fit||[]).map(item=>`<article class="fit-item"><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.body)}</p></article>`).join('');
   const surface=(spec.surface||[]).map(item=>`<li>${escapeHtml(item)}</li>`).join('');
-  return `<section class="card page-intro"><div class="fit-row">${fit}</div>${spec.coverage?`<p class="hint coverage">${escapeHtml(spec.coverage)}</p>`:''}${spec.limit_note?`<p class="hint">${escapeHtml(spec.limit_note)}</p>`:''}${surface?`<div class="surface"><small>本页可试的 API 能力</small><ul>${surface}</ul></div>`:''}</section>`;
+  return `<details class="card page-intro"><summary>展开本模型的能力与限制</summary><div class="fit-row">${fit}</div>${spec.coverage?`<p class="hint coverage">${escapeHtml(spec.coverage)}</p>`:''}${spec.limit_note?`<p class="hint">${escapeHtml(spec.limit_note)}</p>`:''}${surface?`<div class="surface"><small>本页可试的 API 能力</small><ul>${surface}</ul></div>`:''}</details>`;
 }
 function pageDocs(spec){
   const docs=spec.docs||[];
@@ -180,12 +223,12 @@ function workspaceHTML(spec){
   const whyBox=why?`<ul class="feature-why">${why}</ul>`:'';
   return `<section class="engine-page" id="page-${spec.id}" ${spec.id==='chirp3'?'':'hidden'}>
 <div class="hero"><div><div class="eyebrow">${spec.eyebrow}</div><h1>${spec.title}</h1><p>${spec.lead}</p></div><div class="hero-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-<div class="notice" data-id="connection">正在读取配置…</div>${advBox}${pageIntro(spec)}
+<div class="notice" data-id="connection">正在读取配置…</div>${advBox}${pageIntro(spec)}<div class="workspace-actions"><p>本次测试独立于其他模型；普通结果仅在本页保留。</p><button class="secondary" data-id="new-test" type="button">＋ 新测试</button></div>
 <div class="workspace">
 <div class="editor-col">
 <section class="card">
 <div class="card-heading"><h2><span class="step">01</span> 准备一段声音</h2><span class="muted">${spec.nav}</span></div>
-<div class="sample-panel"><div class="sample-head"><strong>本页场景样例</strong><span class="muted">只导入 ${spec.nav}</span></div><div data-id="samples"></div><p data-id="sample-note" class="hint sample-note">样例不会跨页共用。</p></div>
+<details class="sample-panel"><summary>载入场景样例</summary><div class="sample-head"><strong>本页场景样例</strong><span class="muted">只导入 ${spec.nav}</span></div><div data-id="samples"></div><p data-id="sample-note" class="hint sample-note">样例不会跨页共用。</p></details>
 <audio data-id="source-player" class="audio-source" controls hidden></audio>
 <p data-id="expected" class="expected"></p>
 <div class="record-row">
@@ -196,27 +239,27 @@ function workspaceHTML(spec){
 <p class="hint">上传 WAV / FLAC / MP3 / OGG / WebM。V1 页请尽量用 WAV。录音为 16 kHz 单声道 PCM。实时听写走 StreamingRecognize，不是先录完再转。${spec.id==='telephony'?' 电话页可以测流式通路，但浏览器麦不是 8 kHz 听筒。':''}</p>
 <input data-id="audio-b64" type="hidden"><input data-id="filename" type="hidden">
 </section>
-<section class="card">
-<div class="card-heading"><h2><span class="step">02</span> 本页相对别的模型多出来的</h2><span class="muted">请求字段</span></div>
+<details class="card"><summary>时间戳、分离与高级识别选项</summary>
+<div class="card-heading"><h2><span class="step">02</span> 识别选项</h2><span class="muted">请求字段</span></div>
 ${features}${adapt}${prompt}${trans}${alts}${whyBox}
-</section>
+</details>
 </div>
 <aside>
 <section class="card">
 <div class="card-heading"><h2><span class="step">03</span> 转写</h2><span class="pill">${spec.api.toUpperCase()}</span></div>
-<label>模型<select data-id="model"></select></label>
+<details><summary>模型配置</summary><label>模型<select data-id="model"></select></label></details>
 <label>语言 / locale<select data-id="language"></select></label>
 ${ok('language_auto')?`<label>再加预期 locale（逗号分隔，连同下拉合计最多 2 个）<input data-id="languages" placeholder="ja-JP"></label><p class="hint">Chirp 3 列预期 locale 最多 2 个，官方示例是 en-US, fr-FR。auto 转最主要的语言。不要和 auto 混写。V2 多语言页写的「最多 3 个」不是 chirp_3：发 3 个会 400。音频可以有更多语种。</p>`:''}
 ${spec.language_hint?`<p class="hint">${escapeHtml(spec.language_hint)}</p>`:''}
-<p data-id="capability" class="hint"></p>
+<details class="model-detail"><summary>当前模型与接口的详细限制</summary><p data-id="capability" class="hint"></p></details>
 <button class="primary" data-id="recognize" type="button"><span class="spinner" aria-hidden="true"></span><span class="btn-text">▶ 转写</span></button>
 <div class="button-row">
 <button class="secondary" data-id="preview" type="button">预览请求 · 不收费</button>
-<button class="secondary" data-id="stop" type="button" disabled>停止</button>
+<button class="secondary" data-id="stop" type="button" disabled>停止接收</button>
 </div>
 <div data-id="log-box" class="log-box idle">
 <div class="log-head"><span data-id="log-spinner" class="spinner" hidden></span><strong>操作记录</strong><span data-id="log-state">待命</span></div>
-<p data-id="log-summary">本页只提交 ${spec.nav} 的请求。</p>
+<p data-id="log-summary">准备就绪。转写后自动更新结果，并同步到顶栏消息。</p>
 <pre data-id="log-detail" hidden></pre>
 </div>
 </section>
@@ -243,13 +286,20 @@ function stopAll(){
   if(liveSession){stopCapture(liveSession); liveSession=null;}
   if(liveSocket){try{liveSocket.send(JSON.stringify({type:'stop'})); liveSocket.close();}catch{} liveSocket=null;}
   if(rec){const session=rec; rec=null; stopCapture(session); if($('record')) $('record').textContent='开始录音';}
-  setBusy(false);
+  ++requestSerial;if(currentTask)window.DemoTasks?.update(currentTask,{state:'stopped',summary:'已停止接收，已提交的上游请求仍可能计费。'});report('stopped','已停止接收，上游请求仍可能继续。');setBusy(false);
 }
 function setBusy(value){
+  if(value&&!lockedControls.length){
+    const root=document.getElementById('page-'+active);
+    root?.querySelectorAll?.('button,input,select,textarea').forEach(el=>{if(el.dataset.id!=='stop'){lockedControls.push([el,el.disabled]);el.disabled=true;}});
+  }else if(!value){for(const [el,disabled] of lockedControls)el.disabled=disabled;lockedControls=[];}
   busy=value;
-  ['recognize','preview','upload','record','stream-btn'].forEach(id=>{if($(id)) $(id).disabled=value;});
-  if($('stop')) $('stop').disabled=!value;
-  if($('recognize')) $('recognize').classList.toggle('busy',value);
+  ['recognize','preview','upload','record','stream-btn','new-test'].forEach(id=>{if($(id)) $(id).disabled=value;});
+  if($('stop')) $('stop').disabled=!value||!currentTask;
+  if($('recognize')) $('recognize').classList.toggle('busy',value&&!!currentTask);
+  document.querySelectorAll('.nav').forEach(button=>{button.disabled=value&&button.dataset.page!==active&&(catalog.workspaces||[]).some(spec=>spec.id===button.dataset.page);});
+  const note=document.getElementById('navigation-note');if(!value&&note)note.hidden=true;
+  if(!value)currentTask=null;
 }
 function showResult(data){
   const text=data.transcript||'（没有文字）';
@@ -328,19 +378,20 @@ async function preview(){
   finally{setBusy(false);}
 }
 async function transcribe(){
-  if(busy) return;
+  if(busy)return;if(rec||recordPending){report('error','请先结束录音，再开始转写。');return;}
   const r=config();
   if(!r.sample_id && !r.audio_b64){ report('error','请先点一个样例、上传音频或录音。'); return; }
-  controller=new AbortController(); const serial=++requestSerial; setBusy(true);
+  beginTask('音频转写');controller=new AbortController(); const serial=++requestSerial; setBusy(true);
   report('loading','正在连接 Speech-to-Text…'); if($('status')) $('status').textContent='检查音频并连接…';
   try{
     const data=await(await post('/api/recognize',r,controller.signal)).json();
-    savedConfig=Object.assign({page:active},r,{transcript:data.transcript});
+    if(serial!==requestSerial)return;
+    savedConfig=Object.assign({page:active},r,{transcript:data.transcript});workspaceResults.set(active,savedConfig);
     showResult(data);
     report('ok','转写成功。请对照样例稿或你自己说的话。', (data.warnings||[]).join('\n'));
   }catch(e){
-    if($('result')) $('result').hidden=true; if($('empty-output')) $('empty-output').hidden=false;
-    if($('status')) $('status').textContent=e.name==='AbortError'?'已停止':'未完成';
+    if(serial!==requestSerial)return;
+    if($('status')) $('status').textContent=(e.name==='AbortError'?'已停止':'本次未完成')+(workspaceResults.has(active)?' · 下方保留上次成功结果':'');
     fail(e,'转写失败');
   }finally{if(serial===requestSerial) setBusy(false);}
 }
@@ -380,70 +431,61 @@ function stopCapture(session){
   session.stream.getTracks().forEach(track=>track.stop());
 }
 async function toggleRecord(){
-  if(rec){
-    const session=rec; rec=null;
-    stopCapture(session);
-    const blob=encodeWav(session.chunks);
-    const b64=await blobToB64(blob);
-    if($('audio-b64')) $('audio-b64').value=b64;
-    if($('filename')) $('filename').value='recording.wav';
-    const player=$('source-player');
-    if(player){ if(objectUrl) URL.revokeObjectURL(objectUrl); objectUrl=URL.createObjectURL(blob); player.src=objectUrl; player.hidden=false; player.dataset.sampleId=''; }
-    if($('record')) $('record').textContent='开始录音';
-    report('ok',`已录制 ${(blob.size/1024).toFixed(1)} KB。点转写。`);
-    return;
-  }
-  rec=await startCapture();
-  if($('record')) $('record').textContent='停止录音';
-  report('loading','正在录音…再点一次结束。');
+  if(recordPending||busy)return;recordPending=true;if($('record'))$('record').disabled=true;
+  try{
+    if(rec){
+      const session=rec;rec=null;stopCapture(session);
+      const blob=encodeWav(session.chunks),b64=await blobToB64(blob);
+      if($('audio-b64'))$('audio-b64').value=b64;if($('filename'))$('filename').value='recording.wav';
+      const player=$('source-player');
+      if(player){if(workspaceUrls.has(active))URL.revokeObjectURL(workspaceUrls.get(active));objectUrl=URL.createObjectURL(blob);workspaceUrls.set(active,objectUrl);player.src=objectUrl;player.hidden=false;player.dataset.sampleId='';}
+      if($('record'))$('record').textContent='开始录音';report('ok',`已录制 ${(blob.size/1024).toFixed(1)} KB。点转写。`);
+    }else{rec=await startCapture();if($('record'))$('record').textContent='停止录音';report('loading','正在录音…再点一次结束。');}
+  }catch(error){fail(error,'无法录音，可使用上传音频。');}
+  finally{recordPending=false;if($('record'))$('record').disabled=false;}
 }
 async function liveStream(){
-  if(liveSocket){ try{liveSocket.send(JSON.stringify({type:'stop'})); liveSocket.close();}catch{} liveSocket=null; return; }
-  if(busy) return;
-  const r=config(); r.method='stream'; r.sample_id=''; r.audio_b64='';
-  if(r.engine==='chirp3' && (r.diarization || r.word_time)){
-    report('error','Chirp 3 流式不支持说话人分离或词级时间戳。请关闭这两项，或使用同步转写。');
-    return;
+  if(busy||rec||recordPending)return;
+  const r=config();r.method='stream';r.sample_id='';r.audio_b64='';
+  if(r.engine==='chirp3'&&(r.diarization||r.word_time)){report('error','Chirp 3 流式不支持说话人分离或词级时间戳。请关闭这两项，或使用同步转写。');return;}
+  const serial=++requestSerial;beginTask('实时听写');setBusy(true);report('loading','正在打开麦克风并连接 StreamingRecognize…');
+  let session,socket,timer,finished=false;
+  function finish(state,message,detail=''){
+    if(finished)return;finished=true;if(timer)clearInterval(timer);if(session)stopCapture(session);
+    if(socket){socket.onclose=null;socket.onerror=null;socket.onmessage=null;try{socket.close();}catch(_){}}
+    if(serial!==requestSerial)return;
+    liveSession=null;liveSocket=null;liveTimer=null;report(state,message,detail);setBusy(false);
   }
-  setBusy(true); report('loading','正在打开麦克风并连接 StreamingRecognize…');
-  if($('transcript')) $('transcript').textContent=''; if($('result')) $('result').hidden=false; if($('empty-output')) $('empty-output').hidden=true;
-  let session;
   try{
-    session=await startCapture();
-    const socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/stream`);
-    liveSocket=socket;
-    await new Promise((resolve,reject)=>{socket.onopen=resolve; socket.onerror=()=>reject(Error('无法建立 WebSocket'));});
-    socket.send(JSON.stringify(r));
-    socket.onmessage=event=>{
-      const data=JSON.parse(event.data);
-      if(data.type==='error'){ const err=Error(data.message||'流式失败'); err.detail=data.detail||''; fail(err,'流式失败'); setBusy(false); liveSocket=null; }
-      if(data.type==='start') report('loading','已连接，正在听…',(data.warnings||[]).join('\n'));
-      if(data.type==='transcript'){
-        showResult(data);
-        if($('transcript')) $('transcript').classList.toggle('interim', (data.results||[]).some(item=>item.is_final===false));
-      }
-      if(data.type==='done'){ report('ok','实时听写结束。'); if(liveTimer){clearInterval(liveTimer); liveTimer=null;} liveSocket=null; setBusy(false); }
-    };
-    const send=()=>{
-      if(!liveSocket||liveSocket.readyState!==1) return;
-      while(session.chunks.length){
-        const part=session.chunks.shift();
-        liveSocket.send(part.buffer);
-      }
-    };
-    liveTimer=setInterval(send, 200);
+    session=await startCapture();if(serial!==requestSerial){stopCapture(session);return;}
     liveSession=session;
-    report('loading','正在听。点停止结束。');
-  }catch(e){
-    if(session) stopCapture(session);
-    liveSocket=null; setBusy(false); fail(e,'实时听写失败');
-  }
+    socket=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/stream`);liveSocket=socket;
+    await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=()=>reject(Error('无法建立实时连接'));socket.onclose=()=>reject(Error('实时连接提前断开'));});
+    if(serial!==requestSerial){finish('stopped','已停止接收。');return;}
+    socket.send(JSON.stringify(r));
+    socket.onerror=()=>finish('error','实时连接出错，已释放麦克风；可重新开始。');
+    socket.onclose=()=>finish('error','实时连接已断开，现有文字保留；请重新开始。');
+    socket.onmessage=event=>{
+      if(serial!==requestSerial)return;
+      try{
+        const data=JSON.parse(event.data);
+        if(data.type==='error')finish('error',data.message||'流式失败',data.detail||'');
+        if(data.type==='start')report('loading','已连接，正在听…',(data.warnings||[]).join('\n'));
+        if(data.type==='transcript'){showResult(data);if($('transcript'))$('transcript').classList.toggle('interim',(data.results||[]).some(item=>item.is_final===false));}
+        if(data.type==='done')finish('ok','实时听写结束，麦克风已释放。');
+      }catch(error){finish('error','无法解析实时识别响应。');}
+    };
+    timer=setInterval(()=>{if(serial!==requestSerial){finish('stopped','已停止接收。');return;}if(socket.readyState===1)while(session.chunks.length)socket.send(session.chunks.shift().buffer);},200);
+    liveTimer=timer;report('loading','正在听。点停止结束。');
+  }catch(error){finish('error',error.message||'实时听写失败');}
 }
+
 function bindWorkspace(root, spec){
   const click=(id, fn)=>{const el=root.querySelector(`[data-id="${id}"]`); if(el) el.onclick=fn;};
   click('recognize', transcribe); click('preview', preview); click('record', toggleRecord); click('stream-btn', liveStream);
   click('stop', stopAll);
-  click('export', ()=>{if(!savedConfig)return; const u=URL.createObjectURL(new Blob([JSON.stringify(savedConfig,null,2)],{type:'application/json'})); const a=document.createElement('a'); a.href=u; a.download=`${spec.id}-config.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  click('new-test',newTest);
+  click('export', ()=>{const saved=workspaceResults.get(spec.id);if(!saved)return; const u=URL.createObjectURL(new Blob([JSON.stringify(saved,null,2)],{type:'application/json'})); const a=document.createElement('a'); a.href=u; a.download=`${spec.id}-config.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(u),1000);});
   const model=root.querySelector('[data-id="model"]'); if(model) model.onchange=()=>{fillLanguages(); capabilities();};
   const language=root.querySelector('[data-id="language"]');
   if(language) language.onchange=()=>{ if($('languages')) $('languages').value=''; };
@@ -455,7 +497,7 @@ function bindWorkspace(root, spec){
     if($('audio-b64')) $('audio-b64').value=b64;
     if($('filename')) $('filename').value=f.name;
     const player=$('source-player');
-    if(player){ if(objectUrl) URL.revokeObjectURL(objectUrl); objectUrl=URL.createObjectURL(f); player.src=objectUrl; player.hidden=false; player.dataset.sampleId=''; }
+    if(player){ if(workspaceUrls.has(active))URL.revokeObjectURL(workspaceUrls.get(active));objectUrl=URL.createObjectURL(f);workspaceUrls.set(active,objectUrl); player.src=objectUrl; player.hidden=false; player.dataset.sampleId=''; }
     report('ok',`已导入 ${f.name}。`); upload.value='';
   };
 }
@@ -468,20 +510,28 @@ function connectionText(){
   return '○ 预览不需要凭据。转写请配置 ADC 与项目，并启用 speech.googleapis.com。';
 }
 function page(name){
-  if(!catalog) return;
+  if(!catalog){requestedPage=name;const note=document.getElementById('navigation-note');if(note){note.hidden=false;note.textContent='正在加载模型信息，完成后将进入所选测试台…';}return;}
   const engines=(catalog.workspaces||[]).map(item=>item.id);
+  if(!engines.includes(name)&&!['overview','learn','sources'].includes(name))name='overview';
   const isEngine=engines.includes(name);
+  const loadingNote=document.getElementById('navigation-note');if(loadingNote&&!busy)loadingNote.hidden=true;
+  if((busy||rec||recordPending)&&isEngine&&name!==active){
+    const note=document.getElementById('navigation-note');if(note){note.hidden=false;note.textContent='当前请求仍占用连接。请返回运行中的测试，停止接收/录音或等待完成后切换模型；总览和文档仍可查看。';}return;
+  }
+  const switcher=document.getElementById('workspace-nav');if(switcher)switcher.hidden=!isEngine;
   document.querySelectorAll('.engine-page').forEach(el=>el.hidden=el.id!=='page-'+name);
-  ['learn','sources'].forEach(id=>{const el=document.getElementById(id); if(el) el.hidden=name!==id;});
-  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+  ['overview','learn','sources'].forEach(id=>{const el=document.getElementById(id); if(el) el.hidden=name!==id;});
+  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===name&&!b.dataset.scroll));
   if(isEngine){
     active=name;
     if(!primed.has(name)){
       primed.add(name);
       fillModels(); fillLanguages(); renderSamples(); capabilities();
+      restoreDraft(name);
       const notice=$('connection'); if(notice) notice.textContent=connectionText();
     }
   }
+  if(typeof history!=='undefined' && location.hash!=='#'+name)history.pushState(null,'','#'+name);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function inlineMarkdown(value){return escapeHtml(value).replace(/\[([^\]]+)\]\((https:\/\/[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
@@ -521,7 +571,7 @@ async function init(){
     $('compare-fit').innerHTML=htmlTable(catalog.fit_guide);
     if($('feature-value')) $('feature-value').innerHTML=htmlTable(catalog.feature_value);
     $('api-out-of-demo').innerHTML=htmlTable(catalog.api_out_of_demo);
-    page('chirp3');
+    page(requestedPage||location.hash.slice(1)||'overview');
     try{await loadDoc('guide','guide-content');}catch(e){$('guide-content').textContent='学习指南加载失败：'+e.message;}
     try{
       const text=await loadDoc('sources','source-content'); const seen=new Set();
@@ -531,10 +581,11 @@ async function init(){
         const sub=document.createElement('small'); sub.textContent=new URL(match[2]).hostname; a.append(sub); $('source-links').append(a);
       }
     }catch(e){$('source-content').textContent='官方资料加载失败：'+e.message;}
-  }catch(e){fail(e,'初始化失败');}
+  }catch(e){const note=document.getElementById('navigation-note');if(note){note.hidden=false;note.textContent='初始化失败：'+e.message+'。请刷新重试。';}console.error('Demo initialization failed',e);fail(e,'初始化失败');}
 }
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=event=>{event.preventDefault();page(b.dataset.page);if(b.dataset.scroll)document.getElementById(b.dataset.scroll)?.scrollIntoView({behavior:'smooth'});b.closest('details')?.removeAttribute('open');});
+window.addEventListener('popstate',()=>page(location.hash.slice(1)||'overview'));
 $('show-guide').onclick=()=>loadDoc('guide','guide-content').catch(e=>fail(e,'文档加载失败'));
 $('show-readme').onclick=()=>loadDoc('readme','guide-content').catch(e=>fail(e,'文档加载失败'));
-window.addEventListener('beforeunload',()=>{controller?.abort(); if(objectUrl) URL.revokeObjectURL(objectUrl);});
+window.addEventListener('pagehide',event=>{if(!event.persisted){controller?.abort();for(const url of workspaceUrls.values())URL.revokeObjectURL(url);}});
 init();

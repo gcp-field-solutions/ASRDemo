@@ -1,33 +1,25 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>听写实验室 · Cloud Speech-to-Text</title><meta name="description" content="按模型分页学习 Chirp 3、Chirp 2、telephony、医学模型与 Speech-to-Text V1。"><link rel="stylesheet" href="/static/style.css"><script src="/static/app.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>听写实验室 · Cloud Speech-to-Text</title><meta name="description" content="按模型分页学习 Chirp 3、Chirp 2、telephony、医学模型与 Speech-to-Text V1。"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/demo-experience.css"><script src="/static/demo-tasks.js" defer></script><script src="/static/app.js" defer></script></head>
 <body>
 <header>
-<a class="brand" href="/"><span class="brand-icon">◐</span> 听写实验室 <span class="brand-sub">分页对照</span></a>
-<nav aria-label="模型与文档">
-<button class="nav active" data-page="chirp3">Chirp 3</button>
-<button class="nav" data-page="chirp2">Chirp 2</button>
-<button class="nav" data-page="telephony">Telephony</button>
-<button class="nav" data-page="medical">Medical</button>
-<button class="nav" data-page="v1">V1 对照</button>
-<button class="nav" data-page="learn">入门指南</button>
-<button class="nav" data-page="sources">官方资料 ↗</button>
-<a href="/models" target="_blank" rel="noopener">模型状态与下架 ↗</a>
-<a href="/transcribe" target="_blank" rel="noopener">Transcribe 1 ↗</a>
-</nav>
+<a class="brand" href="/"><span class="brand-icon">◐</span> 听写实验室 <span class="brand-sub">API EXPLORER</span></a>
+<nav aria-label="主导航"><button class="nav active" data-page="overview">概览</button><button class="nav" data-page="overview" data-scroll="overview-models">模型怎么选</button><button class="nav" data-page="overview" data-scroll="overview-boundaries">能力边界</button><details><summary>文档</summary><div class="doc-menu"><button class="nav" data-page="learn">入门与详细对照</button><button class="nav" data-page="sources">官方资料</button><a href="/models">模型状态与下架</a></div></details></nav>
 <span class="local">● 本地运行 · Python SDK</span>
 </header>
 <main>
-<div id="workspaces"></div>
+<section id="overview"><div class="overview-hero"><div><div class="eyebrow">SPEECH TO TEXT · API EXPLORER</div><h1>从声音到文字，<br><span>选对识别与整理方式。</span></h1><p>短音频转写、麦克风实时听写、专用领域识别，或长音频与语音改稿。先按任务选择工作台，避免把不同接口的能力混在一起。</p><div class="overview-actions"><button class="primary" data-page="chirp3">开始一段音频测试 →</button><a href="#overview-models" data-page="overview" data-scroll="overview-models">先看模型区别 ↓</a></div></div><aside class="flow-preview"><small>从输入到可用结果</small><strong>01 / 选择样例、上传或录音</strong><strong>02 / 选择模型与所需信息</strong><strong>03 / 转写 → 核对 → 导出</strong><p>浏览与预览不调用模型。<br>点击生成或转写才发起实际请求。</p></aside></div><section id="overview-models" class="overview-section"><div class="eyebrow">CHOOSE BY TASK</div><h2>按任务选，差异一眼看清。</h2><p>先选用途，再在测试台调整声音、语言与参数。</p><div class="model-grid"><article class="model-card recommended"><span class="model-kind">通用识别 · 推荐起点</span><h3>Chirp 3</h3><p>适合多语言短录音，以及麦克风边说边出字。</p><dl><dt>可以测试</dt><dd>同步转写、实时听写、词级时间戳、说话人分离</dd><dt>需要留意</dt><dd>不同模式支持的功能和语言不同；分离与时间戳在本 Demo 中使用同步路径。</dd></dl><button type="button" data-page="chirp3">进入测试台 →</button></article><article class="model-card"><span class="model-kind">长音频与语音改稿</span><h3>Gemini Transcribe 1</h3><p>逐字转写，也可整理口述内容，或按语音指令修改原稿。</p><dl><dt>可以测试</dt><dd>逐字 / Smart、字幕导出、GCS 后台任务</dd><dt>需要留意</dt><dd>独立于 Cloud STT；Smart / 语音改稿为 Experimental，不能与时间戳或分离混用。</dd></dl><a href="/transcribe">进入测试台 →</a></article><article class="model-card"><span class="model-kind">上一代对照与翻译</span><h3>Chirp 2</h3><p>比较既有识别方案，或测试本页接入的语音翻译。</p><dl><dt>可以测试</dt><dd>音频转写、翻译目标选择</dd><dt>需要留意</dt><dd>与 Chirp 3 的区域和功能不同，不自动降级或替换模型。</dd></dl><button type="button" data-page="chirp2">进入测试台 →</button></article><article class="model-card"><span class="model-kind">电话语音</span><h3>Telephony</h3><p>面向英语电话留言、IVR 与多声道电话样例。</p><dl><dt>可以测试</dt><dd>电话模型、分轨识别、电话样例</dd><dt>需要留意</dt><dd>语言按电话模型支持表选择；中文 8 kHz 对照请用 Chirp 3。</dd></dl><button type="button" data-page="telephony">进入测试台 →</button></article><article class="model-card"><span class="model-kind">美国英语医学</span><h3>Medical</h3><p>对照医学口授与医患对话的专业识别。</p><dl><dt>可以测试</dt><dd>医学口授、医学对话</dd><dt>需要留意</dt><dd>仅 en-US；不支持中文病历。账号需具备相应权限。</dd></dl><button type="button" data-page="medical">进入测试台 →</button></article><article class="model-card"><span class="model-kind">旧接口迁移评估</span><h3>V1 对照</h3><p>供已有系统比较旧模型与新接口的行为。</p><dl><dt>可以测试</dt><dd>已有 V1 模型与配置</dd><dt>需要留意</dt><dd>用于兼容与对照；不是 Chirp 3 的另一种名称。</dd></dl><button type="button" data-page="v1">进入测试台 →</button></article></div></section><section id="overview-boundaries" class="overview-section"><div class="eyebrow">CAPABILITIES & LIMITS</div><h2>能做什么，边界在哪里。</h2><div class="boundary-grid"><article><h3>本 Demo 可以测试</h3><ul><li>把音频转成文字；按模型和模式返回时间戳、分离或分轨信息。</li><li>以仓库样例、上传音频或麦克风开始；请求预览不调用识别服务。</li><li>在 Transcribe 工作台整理口述内容、语音改稿或查询后台长任务。</li></ul></article><article><h3>开始前需要知道</h3><ul><li>识别不是声纹鉴定，也不提供离线识别或医学诊断。</li><li>语言、区域与功能按模型和调用方式分别受限；结果需要人工核对。</li><li>Cloud STT 当前工作台面向短音频；长文件走独立的后台转写路径。</li><li>停止等待不等于取消云端。恢复后台任务只查询原任务，不重复提交。</li></ul></article></div><p class="reference-note">依据当前集成及官方资料；能力以对应接口为准。<a href="https://docs.cloud.google.com/speech-to-text/docs/models/chirp-3" target="_blank" rel="noopener noreferrer">Chirp 3 能力与模式 ↗</a><a href="https://docs.cloud.google.com/gemini/platform/models/gemini/transcribe-1" target="_blank" rel="noopener noreferrer">Transcribe 1 模式与限制 ↗</a></p></section></section>
+<nav id="workspace-nav" class="workspace-nav" aria-label="切换模型工作台" hidden><button class="nav" data-page="chirp3">Chirp 3</button><button class="nav" data-page="chirp2">Chirp 2</button><button class="nav" data-page="telephony">Telephony</button><button class="nav" data-page="medical">Medical</button><button class="nav" data-page="v1">V1 对照</button><a href="/transcribe">Transcribe 1</a></nav>
+<p id="navigation-note" class="notice" role="status" hidden></p><div id="workspaces"></div>
 <section id="learn" hidden>
 <div class="page-title"><div class="eyebrow">LEARN BY TRANSCRIBING</div><h1>先搞懂它是什么，再点按钮。</h1><p>这是一台云端速记员：你给声音，它交回文字。顶栏每一页是不同专长的速记员，控件和样例不能混着用。下面用大白话解释三种交货方式、新旧柜台，以及医学模型为什么只有美国英语。</p></div>
 <div class="learn-grid">
 <article class="card"><h2>它能干嘛</h2><p>把短录音打成一篇稿，或对着麦克风边说边出字。会议纪要、字幕、客服留言、语音输入，都靠这个。</p></article>
-<article class="card"><h2>三种交货方式</h2><p>「转写」= 整段交上去等全文（大约一分钟内）。「实时听写」= 边说边出字幕。更长的录音要过夜批量，工作台不做。</p></article>
+<article class="card"><h2>三种交货方式</h2><p>「转写」= 整段交上去等全文（大约一分钟内）。「实时听写」= 边说边出字幕。长音频可进入 Transcribe 1 使用 GCS 后台转写，或按 Cloud STT Batch 指南提交。</p></article>
 <article class="card"><h2>先做这三件事</h2><p>① Chirp 3 转写「第一段中文」<br>② 再开「专有名词」看提示短语<br>③ 打开 Medical 页，确认语言只有 en-US</p></article>
 </div>
 <article class="card compare-card"><h2>官方原生支持哪些能力？</h2><p class="hint">核查日期 2026-09-10。不能克隆声纹、不能离线、医学模型不能听中文。</p><div id="model-rules"></div></article>
-<article class="card compare-card"><h2>五个工作台怎么选？</h2><p class="hint">Chirp 3 是默认。其余页是对照和专用场景。医学页只听美国英语。</p><div id="compare-models"></div></article>
+<article class="card compare-card"><h2>Cloud STT 工作台怎么选？</h2><p class="hint">Chirp 3 是默认。其余页是对照和专用场景。医学页只听美国英语。</p><div id="compare-models"></div></article>
 <article class="card compare-card"><h2>同步转写 / 实时听写 / 批量转写</h2><p class="hint">这不是三种模型，是三种把声音送上云的方式。官方接口名分别叫 Recognize、StreamingRecognize、BatchRecognize。</p><div id="compare-methods"></div></article>
 <article class="card compare-card"><h2>新柜台 V2 和旧柜台 V1</h2><p class="hint">同一家服务的两代填表方式。新项目走 V2 + Chirp 3。医学模型目前仍在 V1，且只支持 en-US。</p><div id="compare-api"></div></article>
 <article class="card compare-card"><h2>什么时候不选 Chirp 3？</h2><p class="hint">电话、英语病历、已经上线的旧系统、超过一分钟还在云存储里的录音，各走各的路。</p><div id="compare-why"></div></article>
